@@ -1,0 +1,74 @@
+version: '3.9'
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: pedidosdb
+
+    ports:
+      - "3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    networks:
+      - pedidos-network
+
+  pedidos-service:
+    build: ./pedidos-service
+
+    ports:
+      - "8081:8080"
+
+    depends_on:
+      - mysql
+
+    networks:
+      - pedidos-network
+
+  pagamentos-service:
+    build: ./pagamentos-service
+
+    ports:
+      - "8082:8080"
+
+    networks:
+      - pedidos-network
+
+  estoque-service:
+    build: ./estoque-service
+
+    ports:
+      - "8083:8080"
+
+    depends_on:
+      - mysql
+
+    networks:
+      - pedidos-network
+
+  gateway:
+    build: ./gateway
+
+    ports:
+      - "80:80"
+
+    depends_on:
+      - pedidos-service
+      - pagamentos-service
+      - estoque-service
+
+    networks:
+      - pedidos-network
+
+volumes:
+  mysql_data:
+
+networks:
+  pedidos-network:
+    driver: bridge
